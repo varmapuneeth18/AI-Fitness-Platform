@@ -3,58 +3,25 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import { Activity, LayoutDashboard, Utensils, Calendar, Settings, User, TrendingUp, Zap, ShieldCheck } from "lucide-react"
+import { Activity, Bot, LayoutDashboard, Utensils, User, TrendingUp, Zap } from "lucide-react"
 import { motion } from "framer-motion"
 
-interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> { }
+// Plain labels: people should know what each page is without guessing.
+export const ROUTES = [
+    { label: "Overview", icon: LayoutDashboard, href: "/dashboard" },
+    { label: "Workouts", icon: Activity, href: "/dashboard/workouts" },
+    { label: "Food", icon: Utensils, href: "/dashboard/nutrition" },
+    { label: "Coach", icon: Bot, href: "/dashboard/coach" },
+    { label: "Progress", icon: TrendingUp, href: "/dashboard/progress" },
+    { label: "Profile", icon: User, href: "/dashboard/profile" },
+]
+
+type SidebarProps = React.HTMLAttributes<HTMLDivElement>
 
 export function Sidebar({ className }: SidebarProps) {
     const pathname = usePathname()
 
-    const routes = [
-        {
-            label: "Overview",
-            icon: LayoutDashboard,
-            href: "/dashboard",
-            color: "text-orange-500",
-        },
-        {
-            label: "Protocols",
-            icon: Activity,
-            href: "/dashboard/workouts",
-            color: "text-orange-500",
-        },
-        {
-            label: "Fuel Log",
-            icon: Utensils,
-            href: "/dashboard/nutrition",
-            color: "text-orange-500",
-        },
-        {
-            label: "Evolution",
-            icon: TrendingUp,
-            href: "/dashboard/progress",
-            color: "text-orange-500",
-        },
-        {
-            label: "Timeline",
-            icon: Calendar,
-            href: "/dashboard/schedule",
-            color: "text-orange-500",
-        },
-        {
-            label: "Identity",
-            icon: User,
-            href: "/dashboard/profile",
-            color: "text-orange-500",
-        },
-        {
-            label: "Parameters",
-            icon: Settings,
-            href: "/dashboard/settings",
-            color: "text-orange-500",
-        }
-    ]
+    const routes = ROUTES
 
     return (
         <div className={cn("flex flex-col h-full bg-[#050505] border-r border-white/5 pt-10", className)}>
@@ -67,9 +34,6 @@ export function Sidebar({ className }: SidebarProps) {
                         FORGE
                     </span>
                 </Link>
-                <div className="mt-4 flex items-center gap-3 text-[9px] font-black uppercase tracking-[0.5em] text-gray-800">
-                    <div className="w-1 h-1 rounded-full bg-orange-600" /> ALPHA CORE 0.1
-                </div>
             </div>
 
             <div className="flex-1 px-4 space-y-2">
@@ -101,21 +65,30 @@ export function Sidebar({ className }: SidebarProps) {
                 ))}
             </div>
 
-            <div className="p-8">
-                <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-4">
-                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: "65%" }}
-                            className="h-full bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.5)]"
-                        />
-                    </div>
-                    <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest text-gray-700">
-                        <span>Sync Status</span>
-                        <span className="text-orange-500">65%</span>
-                    </div>
-                </div>
-            </div>
         </div>
+    )
+}
+
+/** Bottom tab bar for phones, where the sidebar is hidden. */
+export function MobileNav() {
+    const pathname = usePathname()
+    return (
+        <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-[80] bg-[#050505]/95 backdrop-blur border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+            <ul className="grid grid-cols-6">
+                {ROUTES.map((route) => {
+                    const active = pathname === route.href
+                    return (
+                        <li key={route.href}>
+                            <Link href={route.href} aria-current={active ? "page" : undefined}
+                                className={cn("flex flex-col items-center gap-1 py-2 text-[10px] font-semibold",
+                                    active ? "text-orange-500" : "text-gray-400")}>
+                                <route.icon className="h-5 w-5" />
+                                {route.label}
+                            </Link>
+                        </li>
+                    )
+                })}
+            </ul>
+        </nav>
     )
 }

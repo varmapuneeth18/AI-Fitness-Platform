@@ -46,6 +46,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     pages: {
         signIn: "/login",
     },
+    // Match the API token lifetime (ACCESS_TOKEN_EXPIRE_MINUTES, 7 days by default) so the
+    // web session never outlives the token it carries.
+    session: { maxAge: 60 * 60 * 24 * 7 },
     callbacks: {
         async jwt({ token, user }) {
             if (user) {
