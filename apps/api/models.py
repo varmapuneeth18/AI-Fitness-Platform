@@ -49,6 +49,8 @@ class Profile(Base):
     
     dietary_restrictions = Column(JSON, default=list) # e.g. ["vegan", "nut_allergy"]
     equipment = Column(JSON, default=list) # e.g. ["dumbbells", "bench"]
+    # Hand-set daily targets that override the computed ones, e.g. {"calories": 2200}
+    custom_targets = Column(JSON, nullable=True)
     
     user = relationship("User", back_populates="profile")
 
@@ -95,7 +97,11 @@ class WorkoutSession(Base):
     __tablename__ = "workout_sessions"
 
     id = Column(Integer, primary_key=True, index=True)
-    plan_id = Column(Integer, ForeignKey("workout_plans.id"))
+    plan_id = Column(Integer, ForeignKey("workout_plans.id"), nullable=True)
+    # Owner. Sessions can be logged without a plan, so ownership can't come from the plan alone.
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    # Which session of the plan's template this was (for A/B rotation).
+    template_session_index = Column(Integer, nullable=True)
     date = Column(Date)
     completed = Column(Boolean, default=False)
     name = Column(String) # e.g. "Upper Body Power"
@@ -138,6 +144,12 @@ class FoodItem(Base):
     protein_per_100g = Column(Float)
     carbs_per_100g = Column(Float)
     fat_per_100g = Column(Float)
+    fiber_per_100g = Column(Float, nullable=True)
+    sugar_per_100g = Column(Float, nullable=True)
+    sodium_mg_per_100g = Column(Float, nullable=True)
+
+    # Set for foods a user created themselves; NULL for the shared database.
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     
     serving_size_g = Column(Float, nullable=True)
     serving_unit = Column(String, nullable=True) # "slice", "cup", etc.

@@ -1,14 +1,14 @@
 import requests
 from sqlalchemy.orm import Session
-from .database import SessionLocal, engine
-from .models import FoodItem, Base
+from database import SessionLocal, engine
+from models import FoodItem, Base
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
 USDA_API_KEY = os.getenv("USDA_API_KEY")
-print(f"Using USDA Key: {USDA_API_KEY}")
+print("USDA key set" if USDA_API_KEY else "USDA_API_KEY is not set")
 
 def seed_usda():
     db = SessionLocal()

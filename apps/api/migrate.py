@@ -1,5 +1,5 @@
-from .database import engine
-from .models import Base
+from database import engine
+from models import Base
 
 def upgrade():
     # In a real app we use alembic.

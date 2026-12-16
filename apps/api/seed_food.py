@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from .database import SessionLocal, engine
-from . import models
+from database import SessionLocal, engine
+import models
 
 # Ensure tables exist
 models.Base.metadata.create_all(bind=engine)
@@ -38,14 +38,18 @@ def seed_food_data():
     ]
 
     for f in foods:
+        # Values are per 100 g unless the entry gives a serving size, in which case
+        # they're per serving (e.g. one 50 g egg) and are scaled to per 100 g here.
+        serving_g = f.get("serving_size_g")
+        scale = 100.0 / serving_g if serving_g else 1.0
         item = models.FoodItem(
             name=f["name"],
-            calories_per_100g=f["calories"],
-            protein_per_100g=f["protein"],
-            carbs_per_100g=f["carbs"],
-            fat_per_100g=f["fat"],
-            serving_unit=f.get("serving_unit", "g"),
-            serving_size_g=f.get("serving_size_g", 100)
+            calories_per_100g=round(f["calories"] * scale, 2),
+            protein_per_100g=round(f["protein"] * scale, 2),
+            carbs_per_100g=round(f["carbs"] * scale, 2),
+            fat_per_100g=round(f["fat"] * scale, 2),
+            serving_unit=f.get("serving_unit"),
+            serving_size_g=serving_g,
         )
         db.add(item)
     

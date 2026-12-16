@@ -25,7 +25,7 @@ def call_llm(system_prompt: str, user_prompt: str) -> str:
         ]
     }
     try:
-        res = requests.post("https://api.perplexity.ai/chat/completions", json=payload, headers=headers)
+        res = requests.post("https://api.perplexity.ai/chat/completions", json=payload, headers=headers, timeout=60)
         if res.status_code == 200:
             return res.json()['choices'][0]['message']['content']
         return f"Error from AI: {res.text}"

@@ -2,8 +2,8 @@ import requests
 import json
 import os
 from sqlalchemy.orm import Session
-from .database import SessionLocal, engine
-from .models import Exercise
+from database import SessionLocal, engine
+from models import Exercise
 from dotenv import load_dotenv
 
 load_dotenv()
