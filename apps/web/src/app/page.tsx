@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useSyncExternalStore } from 'react'
 import { Loader2, Zap } from 'lucide-react'
 
 // Dynamically import the 3D component to avoid SSR issues
@@ -57,11 +57,8 @@ function LoadingState() {
 }
 
 export default function LandingPage() {
-    const [mounted, setMounted] = useState(false)
-
-    useEffect(() => {
-        setMounted(true)
-    }, [])
+    // True only in the browser: the 3D scene is client-only. (Avoids a setState-in-effect.)
+    const mounted = useSyncExternalStore(() => () => { }, () => true, () => false)
 
     if (!mounted) return null
 

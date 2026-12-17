@@ -27,13 +27,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                     const user = await res.json()
 
                     if (res.ok && user.access_token) {
-                        // Return object to be saved in JWT
-                        // Cast to any to avoid strict User type checks in this MVP phase
+                        // Saved in the JWT; see src/types/next-auth.d.ts for the accessToken field.
                         return {
                             id: credentials.email as string,
                             email: credentials.email as string,
-                            accessToken: user.access_token
-                        } as any
+                            accessToken: user.access_token as string,
+                        }
                     }
                     return null
                 } catch (e) {
@@ -52,13 +51,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     callbacks: {
         async jwt({ token, user }) {
             if (user) {
-                token.accessToken = (user as any).accessToken
+                token.accessToken = user.accessToken
             }
             return token
         },
         async session({ session, token }) {
-            // Expose accessToken to client if needed, or secure usage
-            (session as any).accessToken = token.accessToken
+            // The client sends this token to the FastAPI backend.
+            session.accessToken = token.accessToken
             return session
         },
     },

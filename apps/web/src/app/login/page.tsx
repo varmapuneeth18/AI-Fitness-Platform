@@ -74,8 +74,8 @@ export default function LoginPage() {
             }
             setIsLogin(true)
             setError("Bio-metrics established. Access granted. Please sign in.")
-        } catch (e: any) {
-            setError(e.message)
+        } catch (e) {
+            setError((e as Error).message)
         } finally {
             setIsLoading(false)
         }
@@ -86,8 +86,8 @@ export default function LoginPage() {
         setError("")
         try {
             await performLogin(data)
-        } catch (e: any) {
-            setError(e.message)
+        } catch (e) {
+            setError((e as Error).message)
             setIsLoading(false)
         }
     }
