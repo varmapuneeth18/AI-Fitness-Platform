@@ -130,3 +130,23 @@ export function localToday(): string {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
+
+export interface CoachAction {
+    type: "food" | "workout" | "weight" | "profile" | "memory"
+    summary: string
+}
+
+export interface CoachMessage {
+    id: number | string
+    role: "user" | "assistant"
+    text: string
+    actions: CoachAction[]
+    has_image: boolean
+    /** Local preview of a photo sent in this session (not stored on the server). */
+    preview?: string
+}
+
+export interface CoachMemory {
+    id: number
+    note: string
+}

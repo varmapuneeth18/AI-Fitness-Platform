@@ -105,7 +105,9 @@ Environment variables:
 | `CORS_ORIGINS` | Production | Comma-separated web origins allowed to call the API. Defaults to `http://localhost:3000`. |
 | `CORS_ORIGIN_REGEX` | No | Optional pattern for preview deployments. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | Login lifetime. Defaults to 7 days. |
-| `PERPLEXITY_API_KEY` | For the coach | Used by the current AI coach. |
+| `ANTHROPIC_API_KEY` | For the coach | Claude API key for the AI coach. Locally it can go in `apps/api/.env` (git-ignored). Without it the coach answers with "not configured" and the rest of the app works. |
+| `COACH_MODEL` | No | Claude model for the coach. Defaults to `claude-opus-5-5`. |
+| `COACH_EFFORT` | No | How hard the coach thinks: `low`, `medium` (default), `high`. Lower is faster and cheaper. |
 
 Database migrations (Postgres): from the repo root, `alembic upgrade head`.
 

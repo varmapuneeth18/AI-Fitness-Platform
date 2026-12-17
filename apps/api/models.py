@@ -179,3 +179,43 @@ class WeeklySummary(Base):
 
 User.weekly_summaries = relationship("WeeklySummary", back_populates="user")
 
+
+
+class CoachThread(Base):
+    """One conversation with the coach. A user starts a new one with 'New chat'."""
+    __tablename__ = "coach_threads"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoachMessage(Base):
+    """A message in a coach conversation, stored exactly as sent to / returned by the Claude API.
+
+    Rows are only ever appended: the model's earlier turns (including its thinking
+    blocks) must be sent back unchanged on later requests.
+    """
+    __tablename__ = "coach_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    thread_id = Column(Integer, ForeignKey("coach_threads.id"), index=True, nullable=False)
+    role = Column(String, nullable=False)  # user | assistant | system
+    content = Column(JSON, nullable=False)  # API content: a string or a list of content blocks
+    # What the chat UI shows for this row; NULL for rows the user doesn't see
+    # (tool results, context notes, intermediate tool-calling turns).
+    display_text = Column(String, nullable=True)
+    # Things the coach did during the turn, e.g. [{"type": "food_logged", "summary": "..."}]
+    actions = Column(JSON, nullable=True)
+    has_image = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoachMemory(Base):
+    """Something the coach should remember about a user: an injury, a preference, a schedule."""
+    __tablename__ = "coach_memories"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    note = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
