@@ -150,3 +150,42 @@ export interface CoachMemory {
     id: number
     note: string
 }
+
+export interface WeekStats {
+    workouts: number
+    volume_kg: number
+    sets: number
+    days_logged: number
+    avg_calories: number | null
+    avg_protein: number | null
+}
+
+export interface ProgressSummary {
+    today: string
+    days: number
+    profile_complete: boolean
+    goal: Goal | null
+    targets: Targets
+    food_today: FoodDay
+    planned_workout: TodayWorkout | null
+    this_week: WeekStats
+    last_week: WeekStats
+    logging_streak: number
+    weight: {
+        latest: { date: string; weight_kg: number } | null
+        points: { id: number; date: string; weight_kg: number; trend_kg: number }[]
+        change_kg: number | null
+    }
+    daily_food: { date: string; calories: number | null; protein: number | null; carbs: number | null; fat: number | null }[]
+    weekly_workouts: { week_start: string; workouts: number; volume_kg: number }[]
+    recent_workouts: { id: number; date: string; name: string; volume_kg: number; total_sets: number }[]
+    lifts: {
+        exercise_id: number
+        name: string
+        sessions: number
+        best_e1rm: number
+        best_date: string
+        history: { date: string; e1rm: number }[]
+        change_e1rm: number | null
+    }[]
+}

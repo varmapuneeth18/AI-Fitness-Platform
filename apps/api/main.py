@@ -7,7 +7,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 import models, database, schemas, auth
 from database import get_db
-from routers import nutrition, workouts, coach, profile
+from routers import nutrition, workouts, coach, profile, progress
 
 # Create tables (auto-migration for dev)
 models.Base.metadata.create_all(bind=database.engine)
@@ -18,6 +18,7 @@ app.include_router(nutrition.router)
 app.include_router(workouts.router)
 app.include_router(coach.router)
 app.include_router(profile.router)
+app.include_router(progress.router)
 
 @app.get("/")
 def read_root():
