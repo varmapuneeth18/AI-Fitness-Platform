@@ -96,3 +96,38 @@ def test_client_local_date_ahead_of_server_is_accepted(client, auth):
     tomorrow = (date.today() + timedelta(days=1)).isoformat()
     assert client.post("/nutrition/log", headers=auth, json={"food_item_id": egg, "date": tomorrow}).status_code == 201
     assert client.get(f"/nutrition/day?date={tomorrow}", headers=auth).json()["totals"]["calories"] == 77.5
+
+
+def test_quick_add(client, auth):
+    r = client.post("/nutrition/quick-add", headers=auth, json={
+        "name": "Burrito bowl", "calories": 750, "protein_g": 45, "carbs_g": 80, "fat_g": 25, "meal_type": "lunch",
+    })
+    assert r.status_code == 201, r.text
+    e = r.json()
+    assert e["calories"] == 750 and e["protein"] == 45 and e["meal_type"] == "Lunch"
+    assert e["food_item"]["is_custom"] and e["food_item"]["serving_unit"] == "portion"
+    # With a known weight the food is stored per 100 g, so it can be re-logged by grams later.
+    r = client.post("/nutrition/quick-add", headers=auth, json={"name": "Rice", "calories": 260, "grams": 200})
+    assert r.json()["food_item"]["calories_per_100g"] == 130
+    assert client.get("/nutrition/recent", headers=auth).json()[0]["name"] == "Rice"
+    too_late = (date.today() + timedelta(days=2)).isoformat()
+    assert client.post("/nutrition/quick-add", headers=auth, json={"name": "x", "calories": 1, "date": too_late}).status_code == 400
+
+
+def test_copy_meals(client, auth):
+    egg = food_id(client, auth, "egg")
+    oats = food_id(client, auth, "oats")
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    today = date.today().isoformat()
+    client.post("/nutrition/log", headers=auth, json={"food_item_id": egg, "servings": 2, "meal_type": "Breakfast", "date": yesterday})
+    client.post("/nutrition/log", headers=auth, json={"food_item_id": oats, "quantity_g": 50, "meal_type": "Dinner", "date": yesterday})
+
+    r = client.post("/nutrition/copy", headers=auth, json={"from_date": yesterday, "to_date": today, "meal_type": "breakfast"})
+    assert r.status_code == 201 and [c["food_item"]["name"] for c in r.json()] == ["Egg"]
+    assert client.get("/nutrition/day", headers=auth).json()["totals"]["calories"] == 155
+
+    r = client.post("/nutrition/copy", headers=auth, json={"from_date": yesterday, "to_date": today})
+    assert len(r.json()) == 2
+    assert client.post("/nutrition/copy", headers=auth, json={"from_date": "2020-01-01", "to_date": today}).status_code == 404
+    other = register(client, "other@example.com")
+    assert client.post("/nutrition/copy", headers=other, json={"from_date": yesterday, "to_date": today}).status_code == 404

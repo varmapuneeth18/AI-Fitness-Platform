@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, Utensils, X } from "lucide-react"
+import { Bot, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Search, Trash2, Utensils, X, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -61,6 +61,16 @@ function hasServing(f: FoodItem): boolean {
 
 type Pending = { food: FoodItem; amount: string; unit: "g" | "serving"; meal: Meal }
 
+/** Quick-add estimates are stored as a notional 100 g "portion"; show them as portions, not weights. */
+function amountLabel(log: FoodLog): string {
+    const f = log.food_item
+    if (f.serving_unit === "portion" && f.serving_size_g) {
+        const n = Math.round((log.quantity_g / f.serving_size_g) * 100) / 100
+        return `${n} portion${n === 1 ? "" : "s"}`
+    }
+    return `${Math.round(log.quantity_g)} g`
+}
+
 export default function NutritionPage() {
     const { request, ready } = useApi()
     const [date, setDate] = useState(localToday())
@@ -71,6 +81,7 @@ export default function NutritionPage() {
     const [pending, setPending] = useState<Pending | null>(null)
     const [editing, setEditing] = useState<{ id: number; grams: string; meal: Meal } | null>(null)
     const [showCustom, setShowCustom] = useState(false)
+    const [showQuick, setShowQuick] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
     const loadDay = useCallback(async () => {
@@ -147,6 +158,19 @@ export default function NutritionPage() {
     const remove = async (id: number) => {
         try {
             await request(`/nutrition/log/${id}`, { method: "DELETE" })
+            await loadDay()
+        } catch (e) {
+            setError((e as Error).message)
+        }
+    }
+
+    const copyFromYesterday = async (meal: Meal) => {
+        setError(null)
+        try {
+            await request("/nutrition/copy", {
+                method: "POST",
+                body: JSON.stringify({ from_date: shiftDate(date, -1), to_date: date, meal_type: meal }),
+            })
             await loadDay()
         } catch (e) {
             setError((e as Error).message)
@@ -288,9 +312,24 @@ export default function NutritionPage() {
                             </div>
                         )}
 
-                        <button className="text-sm text-blue-400 underline" onClick={() => setShowCustom(!showCustom)}>
-                            {showCustom ? "Hide custom food form" : "Create a custom food"}
-                        </button>
+                        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                            <button className="text-blue-400 underline inline-flex items-center gap-1" onClick={() => { setShowQuick(!showQuick); setShowCustom(false) }}>
+                                <Zap className="h-3.5 w-3.5" /> {showQuick ? "Hide quick add" : "Quick add calories"}
+                            </button>
+                            <button className="text-blue-400 underline" onClick={() => { setShowCustom(!showCustom); setShowQuick(false) }}>
+                                {showCustom ? "Hide custom food form" : "Create a custom food"}
+                            </button>
+                            <Link href="/dashboard/coach" className="text-blue-400 underline inline-flex items-center gap-1">
+                                <Bot className="h-3.5 w-3.5" /> Describe it or send a photo to the coach
+                            </Link>
+                        </div>
+                        {showQuick && (
+                            <QuickAddForm
+                                date={date}
+                                onAdded={async () => { setShowQuick(false); await loadDay(); request<FoodItem[]>("/nutrition/recent").then(setRecent).catch(() => { }) }}
+                                onError={setError}
+                            />
+                        )}
                         {showCustom && (
                             <CustomFoodForm
                                 onCreated={(f) => { setShowCustom(false); choose(f) }}
@@ -308,7 +347,15 @@ export default function NutritionPage() {
                             <Card key={meal} className="bg-white/5 border-white/10">
                                 <CardHeader className="flex flex-row items-center justify-between py-4">
                                     <CardTitle className="text-white text-base">{meal}</CardTitle>
-                                    <span className="text-sm text-gray-400">{Math.round(day?.meal_calories[meal] ?? 0)} kcal</span>
+                                    <div className="flex items-center gap-3">
+                                        {day && entries.length === 0 && (
+                                            <button onClick={() => copyFromYesterday(meal)}
+                                                className="text-xs text-gray-400 hover:text-white inline-flex items-center gap-1">
+                                                <Copy className="h-3.5 w-3.5" /> Same as yesterday
+                                            </button>
+                                        )}
+                                        <span className="text-sm text-gray-400">{Math.round(day?.meal_calories[meal] ?? 0)} kcal</span>
+                                    </div>
                                 </CardHeader>
                                 {entries.length > 0 && (
                                     <CardContent className="pt-0 divide-y divide-white/5">
@@ -331,7 +378,7 @@ export default function NutritionPage() {
                                                 <div className="flex-1 min-w-0">
                                                     <div className="font-medium truncate">{log.food_item.name}</div>
                                                     <div className="text-xs text-gray-500">
-                                                        {Math.round(log.quantity_g)} g · P {Math.round(log.protein)}g · C {Math.round(log.carbs)}g · F {Math.round(log.fat)}g
+                                                        {amountLabel(log)} · P {Math.round(log.protein)}g · C {Math.round(log.carbs)}g · F {Math.round(log.fat)}g
                                                     </div>
                                                 </div>
                                                 <span className="font-semibold">{Math.round(log.calories)}</span>
@@ -413,6 +460,71 @@ function CustomFoodForm({ onCreated, onError }: { onCreated: (f: FoodItem) => vo
             </div>
             <Button type="submit" disabled={saving} className="w-full bg-blue-600 hover:bg-blue-500">
                 {saving ? "Saving..." : "Save food"}
+            </Button>
+        </form>
+    )
+}
+
+function QuickAddForm({ date, onAdded, onError }: { date: string; onAdded: () => void; onError: (msg: string) => void }) {
+    const { request } = useApi()
+    const [f, setF] = useState({ name: "", calories: "", protein_g: "", carbs_g: "", fat_g: "" })
+    const [meal, setMeal] = useState<Meal>(mealForNow())
+    const [saving, setSaving] = useState(false)
+
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault()
+        setSaving(true)
+        try {
+            await request("/nutrition/quick-add", {
+                method: "POST",
+                body: JSON.stringify({
+                    name: f.name.trim() || "Quick add",
+                    calories: Number(f.calories),
+                    protein_g: Number(f.protein_g || 0),
+                    carbs_g: Number(f.carbs_g || 0),
+                    fat_g: Number(f.fat_g || 0),
+                    meal_type: meal,
+                    date,
+                }),
+            })
+            onAdded()
+        } catch (err) {
+            onError((err as Error).message)
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const num = (key: keyof typeof f, label: string, required = false) => (
+        <div className="space-y-1">
+            <Label htmlFor={`qa-${key}`} className="text-xs">{label}</Label>
+            <Input id={`qa-${key}`} type="number" inputMode="decimal" step="any" min={0} required={required}
+                value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} className="bg-black/40 border-white/10" />
+        </div>
+    )
+
+    return (
+        <form onSubmit={submit} className="rounded-xl border border-white/10 p-4 space-y-3">
+            <p className="text-xs text-gray-400">For a meal you know the totals of, like a restaurant dish or a home-cooked plate.</p>
+            <div className="space-y-1">
+                <Label htmlFor="qa-name" className="text-xs">What was it?</Label>
+                <Input id="qa-name" placeholder="e.g. Chipotle bowl" value={f.name}
+                    onChange={(e) => setF({ ...f, name: e.target.value })} className="bg-black/40 border-white/10" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+                {num("calories", "Calories", true)}
+                <div className="space-y-1">
+                    <Label htmlFor="qa-meal" className="text-xs">Meal</Label>
+                    <select id="qa-meal" value={meal} className={selectClass + " w-full"} onChange={(e) => setMeal(e.target.value as Meal)}>
+                        {MEALS.map((m) => <option key={m}>{m}</option>)}
+                    </select>
+                </div>
+                {num("protein_g", "Protein (g)")}
+                {num("carbs_g", "Carbs (g)")}
+                {num("fat_g", "Fat (g)")}
+            </div>
+            <Button type="submit" disabled={saving} className="w-full bg-blue-600 hover:bg-blue-500">
+                {saving ? "Adding..." : `Add to ${meal}`}
             </Button>
         </form>
     )

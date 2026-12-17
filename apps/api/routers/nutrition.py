@@ -264,6 +264,92 @@ def log_food(body: FoodLogCreate, db: Session = Depends(get_db), user: models.Us
     return _log_response(log)
 
 
+class QuickAdd(BaseModel):
+    """Log a food by its totals alone: a restaurant meal, a homemade dish, a photo estimate."""
+    name: str = Field(..., min_length=1, max_length=120)
+    calories: float = Field(..., ge=0, le=10000)
+    protein_g: float = Field(0, ge=0, le=1000)
+    carbs_g: float = Field(0, ge=0, le=1000)
+    fat_g: float = Field(0, ge=0, le=1000)
+    fiber_g: Optional[float] = Field(None, ge=0, le=500)
+    # Weight of the portion, if known. Without it the entry counts as one 100 g "portion".
+    grams: Optional[float] = Field(None, gt=0, le=5000)
+    meal_type: MealType = "Snack"
+    date: Optional[date_type] = None
+
+    @field_validator("meal_type", mode="before")
+    @classmethod
+    def normalize_meal(cls, v):
+        return _normalize_meal(v)
+
+
+@router.post("/quick-add", response_model=FoodLogResponse, status_code=201)
+def quick_add(body: QuickAdd, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    day = body.date or date_type.today()
+    _check_not_future(day)
+    grams = body.grams or 100.0
+    per100 = 100.0 / grams
+
+    def scaled(v):
+        return None if v is None else round(v * per100, 3)
+
+    # Saved as one of the user's own foods, so it shows up in recents and search for next time.
+    item = models.FoodItem(
+        name=body.name.strip(),
+        serving_size_g=grams,
+        serving_unit=None if body.grams else "portion",
+        calories_per_100g=scaled(body.calories),
+        protein_per_100g=scaled(body.protein_g),
+        carbs_per_100g=scaled(body.carbs_g),
+        fat_per_100g=scaled(body.fat_g),
+        fiber_per_100g=scaled(body.fiber_g),
+        created_by_user_id=user.id,
+    )
+    db.add(item)
+    db.flush()
+    log = models.FoodLog(user_id=user.id, food_item_id=item.id, quantity_g=grams, meal_type=body.meal_type, date=day)
+    db.add(log)
+    db.commit()
+    db.refresh(log)
+    return _log_response(log)
+
+
+class CopyMeals(BaseModel):
+    from_date: date_type
+    to_date: date_type
+    # Copy just this meal; all meals when left out.
+    meal_type: Optional[MealType] = None
+
+    @field_validator("meal_type", mode="before")
+    @classmethod
+    def normalize_meal(cls, v):
+        return _normalize_meal(v)
+
+
+@router.post("/copy", response_model=List[FoodLogResponse], status_code=201)
+def copy_meals(body: CopyMeals, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    """Copy entries from one day to another, e.g. 'same breakfast as yesterday'."""
+    _check_not_future(body.to_date)
+    if body.from_date == body.to_date:
+        raise HTTPException(status_code=400, detail="Pick a different day to copy from")
+    q = db.query(models.FoodLog).filter(models.FoodLog.user_id == user.id, models.FoodLog.date == body.from_date)
+    if body.meal_type:
+        q = q.filter(models.FoodLog.meal_type == body.meal_type)
+    source = q.order_by(models.FoodLog.id).all()
+    if not source:
+        raise HTTPException(status_code=404, detail="Nothing logged to copy")
+    copies = [
+        models.FoodLog(user_id=user.id, food_item_id=s.food_item_id, quantity_g=s.quantity_g,
+                       meal_type=s.meal_type, date=body.to_date)
+        for s in source
+    ]
+    db.add_all(copies)
+    db.commit()
+    for c in copies:
+        db.refresh(c)
+    return [_log_response(c) for c in copies]
+
+
 @router.patch("/log/{log_id}", response_model=FoodLogResponse)
 def update_log(
     log_id: int, body: FoodLogUpdate, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)
