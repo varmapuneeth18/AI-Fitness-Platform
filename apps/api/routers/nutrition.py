@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 import models
 import dates
 import targets as targets_mod
+import usda
 from database import get_db
 from dependencies import get_current_user, get_or_create_profile
 
@@ -182,6 +183,13 @@ def search_food(
         .limit(limit)
         .all()
     )
+    # Few local matches: look the food up in USDA FoodData Central and keep what it finds.
+    if len(foods) < 5:
+        seen = {f.id for f in foods}
+        for item in usda.search_and_store(db, q, limit=10):
+            if item.id not in seen and len(foods) < limit:
+                foods.append(item)
+                seen.add(item.id)
     return [FoodItemResponse.of(f) for f in foods]
 
 

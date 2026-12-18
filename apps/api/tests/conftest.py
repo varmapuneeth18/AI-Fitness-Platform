@@ -12,6 +12,8 @@ if os.environ["DATABASE_URL"].startswith("sqlite"):
 else:
     os.environ.setdefault("SECRET_KEY", "test-only-secret")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Never call real external services from tests; tests that need them install fakes.
+os.environ.pop("USDA_API_KEY", None)
 
 import pytest
 from fastapi.testclient import TestClient
