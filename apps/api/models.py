@@ -154,6 +154,11 @@ class FoodItem(Base):
     serving_size_g = Column(Float, nullable=True)
     serving_unit = Column(String, nullable=True) # "slice", "cup", etc.
 
+    # Where a shared food came from, e.g. "usda" with the USDA FoodData Central id,
+    # so a food fetched from USDA is stored once and reused.
+    source = Column(String, nullable=True)
+    external_id = Column(String, nullable=True, index=True)
+
 class FoodLog(Base):
     __tablename__ = "food_logs"
 
