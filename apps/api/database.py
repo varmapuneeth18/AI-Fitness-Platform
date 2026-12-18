@@ -1,7 +1,13 @@
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+
+from sqlalchemy.orm import declarative_base, sessionmaker
 import os
+
+from dotenv import load_dotenv
+
+# Load apps/api/.env whatever directory the server is started from. Real environment
+# variables (e.g. on Render) win over the file.
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 # Use docker service name 'db' if inside docker, or localhost if running locally
 # Default to SQLite for local dev stability if Postgres is not available

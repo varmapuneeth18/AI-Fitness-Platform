@@ -73,94 +73,56 @@ This platform combines cutting-edge AI agent orchestration with interactive 3D v
 
 ## 🚀 Getting Started
 
+The repo has two apps: the API in `apps/api` (FastAPI) and the web app in `apps/web` (Next.js).
+
 ### Prerequisites
 
-- Node.js 18+ and npm
-- Python 3.10+
-- PostgreSQL 14+
-- OpenAI API key
+- Node.js 20+ and npm
+- Python 3.12
+- PostgreSQL 15 for production-like runs (local dev can use SQLite, the default)
 
-### Installation
+### Backend (`apps/api`)
 
-1. **Clone the repository**
 ```bash
-git clone https://github.com/varmapuneeth18/AI-Fitness-Platform.git
-cd AI-Fitness-Platform
+cd apps/api
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+
+# Optional: seed foods, exercises and a starter workout plan
+.venv/bin/python seed_food.py
+.venv/bin/python seed_workouts.py
+
+.venv/bin/uvicorn main:app --reload --port 8001
+# API docs: http://localhost:8001/docs
 ```
 
-2. **Set up the frontend**
+Environment variables:
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | Production | Defaults to SQLite at `apps/api/fitness.db`. |
+| `SECRET_KEY` | Production | Signs login tokens. The API refuses to start without it unless it's on SQLite. |
+| `CORS_ORIGINS` | Production | Comma-separated web origins allowed to call the API. Defaults to `http://localhost:3000`. |
+| `CORS_ORIGIN_REGEX` | No | Optional pattern for preview deployments. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | No | Login lifetime. Defaults to 7 days. |
+| `ANTHROPIC_API_KEY` | For the coach | Claude API key for the AI coach. Locally it can go in `apps/api/.env` (git-ignored). Without it the coach answers with "not configured" and the rest of the app works. |
+| `COACH_MODEL` | No | Claude model for the coach. Defaults to `claude-opus-5-5`. |
+| `COACH_EFFORT` | No | How hard the coach thinks: `low`, `medium` (default), `high`. Lower is faster and cheaper. |
+
+Database migrations (Postgres): from the repo root, `alembic upgrade head`.
+
+### Web app (`apps/web`)
+
 ```bash
-cd frontend
+cd apps/web
 npm install
+NEXT_PUBLIC_API_URL=http://localhost:8001 AUTH_SECRET=$(openssl rand -hex 32) npm run dev
+# http://localhost:3000
 ```
 
-3. **Configure environment variables (frontend)**
-```bash
-# Create .env.local file
-cp .env.example .env.local
+`AUTH_SECRET` signs the web session cookie; set a fixed value in production.
 
-# Add your configuration
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_ENV=development
-```
-
-4. **Set up the backend**
-```bash
-cd ../backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-5. **Configure environment variables (backend)**
-```bash
-# Create .env file
-cp .env.example .env
-
-# Add your configuration
-DATABASE_URL=postgresql://user:password@localhost:5432/fitness_db
-OPENAI_API_KEY=your_openai_api_key
-JWT_SECRET=your_jwt_secret
-```
-
-6. **Set up the database**
-```bash
-# Create database
-createdb fitness_db
-
-# Run migrations
-alembic upgrade head
-
-# (Optional) Seed with sample data
-python scripts/seed_db.py
-```
-
-### Running the Application
-
-**Frontend (Development)**
-```bash
-cd frontend
-npm run dev
-# Runs on http://localhost:3000
-```
-
-**Backend (Development)**
-```bash
-cd backend
-source venv/bin/activate
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-# Runs on http://localhost:8000
-# API docs available at http://localhost:8000/docs
-```
-
-**Using Docker (Production)**
-```bash
-# Build and run all services
-docker-compose up --build
-
-# Frontend: http://localhost:3000
-# Backend: http://localhost:8000
-```
+A local Postgres is available with `docker-compose up db`.
 
 ## 📸 Screenshots
 
@@ -249,16 +211,14 @@ Agents collaborate to:
 ## 🧪 Testing
 
 ```bash
-# Frontend tests
-cd frontend
-npm run test
+# API tests (temporary SQLite database)
+cd apps/api && .venv/bin/python -m pytest -q tests
 
-# Backend tests
-cd backend
-pytest
+# Same tests against a scratch Postgres. The tests drop all tables: never point this at real data.
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/fitness_test .venv/bin/python -m pytest -q tests
 
-# Run with coverage
-pytest --cov=app tests/
+# Web app
+cd apps/web && npx tsc --noEmit && npm run lint && npm run build
 ```
 
 ## 📈 Performance

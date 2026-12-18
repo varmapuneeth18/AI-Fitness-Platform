@@ -49,6 +49,8 @@ class Profile(Base):
     
     dietary_restrictions = Column(JSON, default=list) # e.g. ["vegan", "nut_allergy"]
     equipment = Column(JSON, default=list) # e.g. ["dumbbells", "bench"]
+    # Hand-set daily targets that override the computed ones, e.g. {"calories": 2200}
+    custom_targets = Column(JSON, nullable=True)
     
     user = relationship("User", back_populates="profile")
 
@@ -95,7 +97,11 @@ class WorkoutSession(Base):
     __tablename__ = "workout_sessions"
 
     id = Column(Integer, primary_key=True, index=True)
-    plan_id = Column(Integer, ForeignKey("workout_plans.id"))
+    plan_id = Column(Integer, ForeignKey("workout_plans.id"), nullable=True)
+    # Owner. Sessions can be logged without a plan, so ownership can't come from the plan alone.
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    # Which session of the plan's template this was (for A/B rotation).
+    template_session_index = Column(Integer, nullable=True)
     date = Column(Date)
     completed = Column(Boolean, default=False)
     name = Column(String) # e.g. "Upper Body Power"
@@ -138,6 +144,12 @@ class FoodItem(Base):
     protein_per_100g = Column(Float)
     carbs_per_100g = Column(Float)
     fat_per_100g = Column(Float)
+    fiber_per_100g = Column(Float, nullable=True)
+    sugar_per_100g = Column(Float, nullable=True)
+    sodium_mg_per_100g = Column(Float, nullable=True)
+
+    # Set for foods a user created themselves; NULL for the shared database.
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     
     serving_size_g = Column(Float, nullable=True)
     serving_unit = Column(String, nullable=True) # "slice", "cup", etc.
@@ -167,3 +179,43 @@ class WeeklySummary(Base):
 
 User.weekly_summaries = relationship("WeeklySummary", back_populates="user")
 
+
+
+class CoachThread(Base):
+    """One conversation with the coach. A user starts a new one with 'New chat'."""
+    __tablename__ = "coach_threads"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoachMessage(Base):
+    """A message in a coach conversation, stored exactly as sent to / returned by the Claude API.
+
+    Rows are only ever appended: the model's earlier turns (including its thinking
+    blocks) must be sent back unchanged on later requests.
+    """
+    __tablename__ = "coach_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    thread_id = Column(Integer, ForeignKey("coach_threads.id"), index=True, nullable=False)
+    role = Column(String, nullable=False)  # user | assistant | system
+    content = Column(JSON, nullable=False)  # API content: a string or a list of content blocks
+    # What the chat UI shows for this row; NULL for rows the user doesn't see
+    # (tool results, context notes, intermediate tool-calling turns).
+    display_text = Column(String, nullable=True)
+    # Things the coach did during the turn, e.g. [{"type": "food_logged", "summary": "..."}]
+    actions = Column(JSON, nullable=True)
+    has_image = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoachMemory(Base):
+    """Something the coach should remember about a user: an injury, a preference, a schedule."""
+    __tablename__ = "coach_memories"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    note = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
