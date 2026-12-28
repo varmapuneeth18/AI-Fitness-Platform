@@ -108,8 +108,9 @@ Environment variables:
 | `ANTHROPIC_API_KEY` | For the coach | Claude API key for the AI coach. Locally it can go in `apps/api/.env` (git-ignored). Without it the coach answers with "not configured" and the rest of the app works. |
 | `COACH_MODEL` | No | Claude model for the coach. Defaults to `claude-opus-5-5`. |
 | `COACH_EFFORT` | No | How hard the coach thinks: `low`, `medium` (default), `high`. Lower is faster and cheaper. |
+| `USDA_API_KEY` | Recommended | Free key from https://fdc.nal.usda.gov/api-key-signup. When a food search has few local matches, the API looks the food up in USDA FoodData Central and saves the results. |
 
-Database migrations (Postgres): from the repo root, `alembic upgrade head`.
+Database setup is automatic: on startup the API creates missing tables, applies the Alembic migrations (all idempotent) and seeds the shared catalog of foods, exercises and workout plans (`apps/api/bootstrap.py`, `apps/api/catalog.py`). To run migrations by hand: from the repo root, `alembic upgrade head`.
 
 ### Web app (`apps/web`)
 

@@ -9,8 +9,10 @@ import models, database, schemas, auth
 from database import get_db
 from routers import nutrition, workouts, coach, profile, progress
 
-# Create tables (auto-migration for dev)
-models.Base.metadata.create_all(bind=database.engine)
+import bootstrap
+
+# Create tables, apply migrations and seed the catalog (see bootstrap.py).
+bootstrap.bootstrap()
 
 app = FastAPI(title="Fitness Coach API")
 

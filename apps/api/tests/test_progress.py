@@ -48,3 +48,16 @@ def test_summary_with_data(client, auth):
     other = register(client, "other@example.com")
     o = client.get("/progress/summary", headers=other).json()
     assert o["this_week"]["workouts"] == 0 and o["lifts"] == [] and o["weight"]["points"] == []
+
+
+def test_catalog_seed_is_idempotent(client):
+    import catalog, database, models
+    db = database.SessionLocal()
+    first = catalog.seed(db)
+    assert first["exercises"] > 30 and first["templates"] == 2  # conftest already has 1 plan + 3 exercises
+    assert catalog.seed(db) == {"foods": 0, "exercises": 0, "templates": 0}
+    names = {n for (n,) in db.query(models.Exercise.name).all()}
+    for t in catalog.TEMPLATES:
+        for s in t["config"]["sessions"]:
+            assert set(s["exercises"]) <= names, (t["name"], set(s["exercises"]) - names)
+    db.close()
