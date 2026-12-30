@@ -1,75 +1,38 @@
 # 🏋️ AI Fitness Platform
 
-AI-powered fitness coach with intelligent agent-based workout routing and immersive 3D visualizations. Built for personalized fitness journeys with real-time tracking and automated insights.
+Track what you eat and how you train, with an AI coach that adapts to you. Log food and workouts in a few taps, see your trends, and ask the coach to plan, log or explain things in plain language.
 
-![Platform Demo](./assets/demo.gif)
-<!-- TODO: Add a GIF showing the 3D workout visualization or agent routing in action -->
+**Live:** [ai-fitness-platform-theta.vercel.app](https://ai-fitness-platform-theta.vercel.app) · API on Render · Postgres on Supabase
 
-## 🎯 Overview
+## 🎯 What it does
 
-This platform combines cutting-edge AI agent orchestration with interactive 3D visualizations to deliver a personalized fitness coaching experience. Users receive intelligent workout recommendations, track their progress in real-time, and visualize their fitness journey through immersive 3D interfaces.
-
-### Key Features
-
-- **🤖 Agent-Based Routing** - LangGraph orchestrates intelligent workout recommendations based on user goals, fitness level, and progress
-- **🎨 3D Interactive UI** - Three.js-powered immersive workout visualizations and body tracking
-- **📊 Real-Time Tracking** - Live workout and nutrition monitoring with instant feedback
-- **💡 Automated Insights** - AI-generated progress analysis and personalized recommendations
-- **🎯 Goal Management** - Smart goal setting with adaptive milestone tracking
-- **📱 Responsive Design** - Seamless experience across desktop and mobile devices
+- **Personal targets** - calories and macros from your profile (Mifflin-St Jeor, activity level and goal), with safe calorie floors. No two users get the same plan.
+- **Food diary** - search a shared catalog plus USDA FoodData Central, quick-add calories when you don't know the food, copy yesterday's meals in one tap.
+- **Workouts** - starter plans (Full Body, Upper / Lower, Push / Pull / Legs), session logging with sets, reps and weight, and a history of every workout.
+- **Progress** - weight trend with a 7-day average, daily calories against target, weekly training volume, estimated one-rep maxes, logging streak.
+- **AI coach** - a Claude agent that reads your diary, workouts and weight, logs food and workouts for you, reads meal photos, and remembers what matters (injuries, preferences) across chats.
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        Frontend (Next.js)                    │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │   3D Viewer  │  │  Dashboard   │  │  Nutrition   │      │
-│  │  (Three.js)  │  │  (React)     │  │   Tracker    │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     Backend (FastAPI)                        │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │  LangGraph   │  │   Workout    │  │  Analytics   │      │
-│  │   Agents     │  │     API      │  │   Engine     │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│              Data Layer (PostgreSQL)                         │
-│   User Profiles | Workouts | Nutrition | Progress Data      │
-└─────────────────────────────────────────────────────────────┘
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  AI Services (LangChain)                     │
-│            OpenAI API | Vector Store | Embeddings           │
-└─────────────────────────────────────────────────────────────┘
+Next.js web app (apps/web)  ──HTTPS + JWT──▶  FastAPI (apps/api)  ──▶  PostgreSQL
+  App Router, NextAuth,                          routers: profile, nutrition,
+  Tailwind, SVG charts                           workouts, progress, coach
+                                                    │
+                                                    ├──▶ Claude API (coach agent, tool use)
+                                                    └──▶ USDA FoodData Central (food search)
 ```
+
+The coach is a tool-calling loop (`apps/api/agents/coach.py`). Its tools call the same router functions as the endpoints, so it has the same validation and only ever sees the signed-in user's data.
 
 ## 🛠️ Tech Stack
 
-### Frontend
-- **Framework:** Next.js 14 (App Router)
-- **UI Library:** React 18
-- **3D Graphics:** Three.js
-- **State Management:** React Context + Hooks
-- **Styling:** Tailwind CSS
-- **Type Safety:** TypeScript
-
-### Backend
-- **API Framework:** FastAPI
-- **AI Orchestration:** LangGraph
-- **LLM Integration:** LangChain + OpenAI API
-- **Database:** PostgreSQL
-- **ORM:** SQLAlchemy
-- **Authentication:** JWT
-
-### DevOps
-- **Containerization:** Docker
-- **Deployment:** Vercel (Frontend), AWS ECS (Backend)
-- **CI/CD:** GitHub Actions
+- **Web:** Next.js 16 (App Router), React 19, NextAuth v5, Tailwind CSS v4, TypeScript
+- **API:** FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, JWT auth, bcrypt
+- **AI:** Claude API (Anthropic Python SDK) with tool use and image input
+- **Data:** PostgreSQL in production, SQLite for local development
+- **Hosting:** Vercel (web), Render (API), Supabase (Postgres)
+- **CI:** GitHub Actions - API tests on SQLite and Postgres; web typecheck, lint and build
 
 ## 🚀 Getting Started
 
@@ -88,9 +51,7 @@ cd apps/api
 python3.12 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 
-# Optional: seed foods, exercises and a starter workout plan
-.venv/bin/python seed_food.py
-.venv/bin/python seed_workouts.py
+# Optional: copy .env.example to .env and fill in keys (see the table below)
 
 .venv/bin/uvicorn main:app --reload --port 8001
 # API docs: http://localhost:8001/docs
