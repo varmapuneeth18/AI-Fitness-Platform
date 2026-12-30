@@ -86,89 +86,15 @@ NEXT_PUBLIC_API_URL=http://localhost:8001 AUTH_SECRET=$(openssl rand -hex 32) np
 
 A local Postgres is available with `docker-compose up db`.
 
-## 📸 Screenshots
-
-### Dashboard
-![Dashboard](./assets/dashboard.png)
-<!-- TODO: Add screenshot of the main dashboard showing workout overview -->
-
-### 3D Workout Visualization
-![3D Visualization](./assets/3d-workout.png)
-<!-- TODO: Add screenshot of Three.js 3D workout interface -->
-
-### AI Agent Routing
-![Agent Routing](./assets/agent-routing.png)
-<!-- TODO: Add screenshot or diagram showing LangGraph agent decision flow -->
-
-### Nutrition Tracker
-![Nutrition Tracker](./assets/nutrition.png)
-<!-- TODO: Add screenshot of nutrition tracking interface -->
-
-## 🧠 Agent Orchestration
-
-The platform uses LangGraph to orchestrate multiple AI agents:
-
-```python
-# Example agent routing logic
-fitness_graph = StateGraph(AgentState)
-
-# Define agents
-fitness_graph.add_node("workout_planner", workout_planner_agent)
-fitness_graph.add_node("nutrition_advisor", nutrition_advisor_agent)
-fitness_graph.add_node("progress_analyzer", progress_analyzer_agent)
-
-# Define routing logic
-fitness_graph.add_conditional_edges(
-    "workout_planner",
-    route_to_next_agent,
-    {
-        "nutrition": "nutrition_advisor",
-        "analysis": "progress_analyzer",
-        "end": END
-    }
-)
-```
-
-Agents collaborate to:
-- Generate personalized workout plans
-- Provide nutrition recommendations
-- Analyze progress and suggest adjustments
-- Motivate users with contextual insights
-
-## 📊 Key Features Deep Dive
-
-### 1. Intelligent Workout Recommendations
-- Analyzes user fitness level, goals, and progress
-- Adapts workout difficulty dynamically
-- Considers rest days and recovery needs
-- Integrates exercise science principles
-
-### 2. 3D Body Tracking
-- Real-time form visualization
-- Exercise demonstration with 3D models
-- Progress visualization across muscle groups
-- Interactive anatomy education
-
-### 3. Nutrition Intelligence
-- Macro and micronutrient tracking
-- Meal suggestions based on workout intensity
-- Integration with fitness goals (bulk/cut/maintain)
-- Automated meal logging via AI
-
-### 4. Progress Analytics
-- Trend analysis across multiple metrics
-- Predictive modeling for goal achievement
-- Comparative analytics (personal bests, averages)
-- Export reports in multiple formats
-
 ## 🔒 Security
 
 - JWT-based authentication
 - Password hashing with bcrypt
-- Rate limiting on API endpoints
-- CORS configuration for production
-- Environment variable management
-- SQL injection prevention via ORM
+- CORS limited to the configured web origins
+- Every query scoped to the signed-in user, including the coach's tools
+- Row-level security enabled on the Postgres tables
+- Secrets only in environment variables, never in the repo
+- SQL injection prevention via the ORM
 
 ## 🧪 Testing
 
@@ -182,13 +108,6 @@ TEST_DATABASE_URL=postgresql://postgres@localhost:5432/fitness_test .venv/bin/py
 # Web app
 cd apps/web && npx tsc --noEmit && npm run lint && npm run build
 ```
-
-## 📈 Performance
-
-- Frontend: Lighthouse score 95+ (Performance, Accessibility, Best Practices)
-- Backend: Average response time <100ms for API endpoints
-- 3D Rendering: 60 FPS on modern devices
-- Database queries optimized with indexing
 
 ## 🗺️ Roadmap
 
@@ -215,10 +134,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
-- Three.js community for 3D visualization resources
-- LangChain team for the AI orchestration framework
-- OpenAI for LLM capabilities
-- FastAPI for an excellent async Python framework
+- USDA FoodData Central for nutrition data
+- FastAPI, Next.js and the Anthropic Python SDK
 
 ## 📧 Contact
 
