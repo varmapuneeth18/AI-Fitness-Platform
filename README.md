@@ -28,6 +28,7 @@ The coach is a tool-calling loop (`apps/api/agents/coach.py`). Its tools call th
 ## 🛠️ Tech Stack
 
 - **Web:** Next.js 16 (App Router), React 19, NextAuth v5, Tailwind CSS v4, TypeScript
+- **Landing page:** 3D scene with Three.js (react-three-fiber, drei, postprocessing)
 - **API:** FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, JWT auth, bcrypt
 - **AI:** Claude API (Anthropic Python SDK) with tool use and image input
 - **Data:** PostgreSQL in production, SQLite for local development
