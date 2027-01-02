@@ -1,15 +1,13 @@
 "use client"
 
-import React, { useRef, useState, useMemo, Suspense, useEffect } from 'react'
+import React, { useRef, useState, Suspense } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import {
     PerspectiveCamera,
     Float,
-    MeshDistortMaterial,
     PresentationControls,
     Stars,
     Torus,
-    ContactShadows
 } from '@react-three/drei'
 import { EffectComposer, Bloom } from '@react-three/postprocessing'
 import * as THREE from 'three'
@@ -19,11 +17,11 @@ import { Zap, Dumbbell, Utensils, Cpu, Activity, ArrowRight, ChevronRight, Binar
 
 // --- 3D Station Core ---
 
-function ForgeCore({ activeState, color }: { activeState: number, color: string }) {
+function ForgeCore({ color }: { color: string }) {
     const meshRef = useRef<THREE.Mesh>(null!)
     const ringsRef = useRef<THREE.Group>(null!)
 
-    useFrame((state) => {
+    useFrame(() => {
         if (meshRef.current) {
             meshRef.current.rotation.y += 0.005
             meshRef.current.rotation.z += 0.002
@@ -130,7 +128,7 @@ export default function ForgeWorld() {
                             polar={[-Math.PI / 10, Math.PI / 10]}
                             azimuth={[-Math.PI / 4, Math.PI / 4]}
                         >
-                            <ForgeCore activeState={activeFeature} color={features[activeFeature].color} />
+                            <ForgeCore color={features[activeFeature].color} />
                         </PresentationControls>
 
                         <EffectComposer>
