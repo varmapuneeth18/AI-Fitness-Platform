@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Suspense, useSyncExternalStore } from 'react'
-import { Loader2, Zap } from 'lucide-react'
+import { Zap } from 'lucide-react'
 
 // Dynamically import the 3D component to avoid SSR issues
 const ForgeWorld = dynamic(() => import('@/components/forge-world/World'), {
