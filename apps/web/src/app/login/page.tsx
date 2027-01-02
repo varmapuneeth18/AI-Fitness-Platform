@@ -4,19 +4,10 @@ import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { useRouter } from "next/navigation"
 import { motion, AnimatePresence, useSpring, useMotionValue } from "framer-motion"
 
-import { Zap, Dumbbell, Mail, Lock, User as UserIcon, ArrowRight, Loader2, ShieldCheck } from "lucide-react"
+import { Zap, ArrowRight, Loader2, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { performLogin } from "./actions"
@@ -31,7 +22,6 @@ export default function LoginPage() {
     const [isLogin, setIsLogin] = useState(true)
     const [error, setError] = useState("")
     const [isLoading, setIsLoading] = useState(false)
-    const router = useRouter()
 
     // Mouse tracking for the "Banger" glow effect
     const mouseX = useMotionValue(0)
